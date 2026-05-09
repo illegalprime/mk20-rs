@@ -1,0 +1,28 @@
+serial:
+  port: /dev/tty.usbmodem1101
+  baud: 115200
+actions:
+  # row 1
+  - - ""
+    - ""
+    - ""
+    - ""
+    - ""
+  # row 2
+  - - ""
+    - ""
+    - ""
+    - ""
+    - ""
+  # row 3
+  - - ""
+    - spotify:playlist:0fnLIXxNme79SnghArQwTV # old jazz
+    - spotify:track:2oj29HpcNFfKgXAayTBXyT    # night forest
+    - spotify:track:777zXDJpBufzttU4AJ2dGO    # love song
+    - spotify:playlist:2Rfryu0wX02xHoqoxHI2M2 # muzak
+  # row 4
+  - - play/pause
+    - spotify:playlist:1LaLCi2j4iyMXXIX21oGzz # ambient
+    - spotify:playlist:1GVUCl32Y08aM85hcN8nPA # chills
+    - spotify:playlist:4qm0sMNQEALxg45y7WBDP6 # horror
+    - spotify:playlist:09Cfry6WwGPIMAGgn5G3Ar # action

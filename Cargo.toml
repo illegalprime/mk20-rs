@@ -1,0 +1,15 @@
+[package]
+name = "mk20-rs"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+tokio-util = { version = "0.7.18", features = ["codec"] }
+tokio-stream = "0.1.18"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.149"
+tokio-serial = "5.4.5"
+rspotify = { version = "0.16.1", features = ["cli"] }
+serde_yaml = "0.9.34"
+chrono = "0.4.44"
