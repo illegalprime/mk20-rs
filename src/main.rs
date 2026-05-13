@@ -10,6 +10,7 @@ use crate::{config::Config, data::events::EventCodec, players::spotify};
 mod config;
 mod data;
 mod players;
+mod theme;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
