@@ -13,4 +13,9 @@ tokio-serial = "5.4.5"
 rspotify = { version = "0.16.1", features = ["cli"] }
 serde_yaml = "0.9.34"
 chrono = "0.4.44"
-uuid = { version = "1.23.1", features = ["serde"] }
+uuid = { version = "1.23.1", features = ["serde", "v4"] }
+base64 = "0.22.1"
+serde-json-fmt = "0.1.0"
+crc32fast = "1.5.0"
+strum = { version = "0.28.0", features = ["derive"] }
+futures = "0.3.32"

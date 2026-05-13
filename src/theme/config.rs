@@ -1,4 +1,14 @@
-use serde::Serialize;
+use base64::prelude::{BASE64_STANDARD, Engine};
+use serde::{Serialize, Serializer};
+use serde_json_fmt::JsonFormat;
+
+use crate::data::{
+    Encode as _,
+    qt::{QMapVariant, QVariant},
+};
+
+const GRID_COLS: u32 = 5;
+const GRID_ROWS: u32 = 4;
 
 #[derive(Serialize)]
 pub(crate) struct ThemeConfig {
@@ -15,6 +25,7 @@ pub(crate) struct MainConfig {
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct PageConfig {
     #[serde(with = "uuid::serde::hyphenated")]
     pub(crate) page_name: uuid::Uuid,
@@ -29,7 +40,7 @@ pub(crate) struct CanvasConfig {
     pub(crate) canvas_h: usize,
     pub(crate) canvas_rotate: bool,
     pub(crate) canvas_flip: bool,
-    #[serde(rename = "camelCase")]
+    #[serde(rename = "showUnit")]
     pub(crate) show_unit: bool,
 }
 
@@ -51,10 +62,30 @@ pub(crate) struct EncoderConfig {
     pub(crate) col: usize,
     pub(crate) row: usize,
     pub(crate) keycode: u64,
-    pub(crate) key_string: String,
+    pub(crate) key_string: &'static str,
+}
+
+impl EncoderConfig {
+    pub(crate) fn knobs() -> Vec<Self> {
+        vec![
+            EncoderConfig {
+                col: 0,
+                row: 103,
+                keycode: 0,
+                key_string: "",
+            },
+            EncoderConfig {
+                col: 0,
+                row: 104,
+                keycode: 0,
+                key_string: "",
+            },
+        ]
+    }
 }
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct ItemConfig {
     pub(crate) id: String,
     pub(crate) row: String,
@@ -74,27 +105,109 @@ pub(crate) struct ItemConfig {
     pub(crate) lock: String,
     pub(crate) path: String,
     pub(crate) title: String,
-    pub(crate) title_param: String,
+    #[serde(serialize_with = "embedded_json")]
+    pub(crate) title_param: TitleConfig,
     pub(crate) sound_file: String,
+    #[serde(serialize_with = "control_to_qmap")]
     pub(crate) control_data: ControlData,
 }
 
-// TODO: serialize with QDataStream(QMap<String,QVariant>) -> base64
+impl Default for ItemConfig {
+    fn default() -> Self {
+        Self {
+            id: "0".into(),
+            row: "0".into(),
+            col: "0".into(),
+            x: "0".into(),
+            y: "0".into(),
+            z: "1".into(),
+            item_type: "115".into(),
+            scaled_width_to: Self::KEY_PX.to_string(),
+            scaled_height_to: Self::KEY_PX.to_string(),
+            max_width: Self::CANVAS_W.to_string(),
+            max_height: Self::CANVAS_H.to_string(),
+            scale: "1".into(),
+            rotate: "0".into(),
+            opacity: "100".into(),
+            lock: "1".into(),
+            path: Default::default(),
+            title: Default::default(),
+            title_param: Default::default(),
+            sound_file: Default::default(),
+            control_data: Default::default(),
+        }
+    }
+}
+
+impl ItemConfig {
+    const KEY_PX: u32 = 128;
+    const TITLE_BAR_PX: u32 = 144;
+    const CANVAS_W: u32 = 640;
+    const CANVAS_H: u32 = 656;
+
+    pub(crate) fn key_tile(
+        id: u32,
+        row: u32,
+        col: u32,
+        path: String,
+        title: String,
+        control_data: ControlData,
+    ) -> Self {
+        Self {
+            id: id.to_string(),
+            row: row.to_string(),
+            col: col.to_string(),
+            x: (col * Self::KEY_PX).to_string(),
+            y: (row * Self::KEY_PX + Self::TITLE_BAR_PX).to_string(),
+            path,
+            title,
+            control_data,
+            ..Default::default()
+        }
+    }
+}
+
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "PascalCase")]
+pub(crate) struct TitleConfig {
+    font_family: String,
+    font_size: u32,
+    font_style: String,
+    font_underline: bool,
+    show_image: bool,
+    show_title: bool,
+    title_alignment: &'static str,
+    title_color: String,
+}
+
+impl Default for TitleConfig {
+    fn default() -> Self {
+        Self {
+            font_family: "Microsoft YaHei".into(),
+            font_size: 24,
+            font_style: "".into(),
+            font_underline: false,
+            show_image: true,
+            show_title: false,
+            title_alignment: "bottom",
+            title_color: "#ffffff".to_string(),
+        }
+    }
+}
+
 pub(crate) enum ControlData {
     Empty,
     Keyboard {
         // type = keyboard
         description: &'static str, // Keyboard
-        keycode: u64,
+        keycode: u32,
         key_string: String,
     },
     PageSwitch {
         // type = pageSwitch
         description: &'static str, // Page switch
-        page_switch_mode: usize,
-        jump_to_page: usize,
+        page_switch_mode: u32,
+        jump_to_page: u32,
     },
     Encoder {
         // type = encoder_keyboard
@@ -103,13 +216,19 @@ pub(crate) enum ControlData {
         parent_description: &'static str, // Encoder
         icon_path: String,
         // NOTE: below is all snake_case
-        encoder_left_keycode: usize,
+        encoder_left_keycode: u32,
         encoder_left_keystring: String, // serialized as _keyString
-        encoder_middle_keycode: usize,
+        encoder_middle_keycode: u32,
         encoder_middle_keystring: String, // serialized as _keyString
-        encoder_right_keycode: usize,
+        encoder_right_keycode: u32,
         encoder_right_keystring: String, // serialized as _keyString
     },
+}
+
+impl Default for ControlData {
+    fn default() -> Self {
+        Self::Empty
+    }
 }
 
 impl ControlData {
@@ -117,7 +236,7 @@ impl ControlData {
         Self::Empty
     }
 
-    pub(crate) fn keyboard(keycode: u64, key_string: String) -> Self {
+    pub(crate) fn keyboard(keycode: u32, key_string: String) -> Self {
         Self::Keyboard {
             description: "Keyboard",
             keycode,
@@ -125,7 +244,7 @@ impl ControlData {
         }
     }
 
-    pub(crate) fn page_switch(jump_to_page: usize) -> Self {
+    pub(crate) fn page_switch(jump_to_page: u32) -> Self {
         Self::PageSwitch {
             description: "Page switch",
             page_switch_mode: 0,
@@ -151,9 +270,9 @@ impl ControlData {
 
     pub(crate) fn encoder(
         icon: String,
-        left: (usize, String),
-        middle: (usize, String),
-        right: (usize, String),
+        left: (u32, String),
+        middle: (u32, String),
+        right: (u32, String),
     ) -> Self {
         Self::Encoder {
             category: "encoder",
@@ -167,5 +286,161 @@ impl ControlData {
             encoder_right_keycode: right.0,
             encoder_right_keystring: right.1,
         }
+    }
+}
+
+fn control_to_qmap<S: Serializer>(control_data: &ControlData, s: S) -> Result<S::Ok, S::Error> {
+    // convert struct to qmap
+    let qmap = match control_data {
+        ControlData::Empty => QMapVariant::new(),
+        ControlData::Keyboard {
+            description,
+            keycode,
+            key_string,
+        } => QMapVariant::from([
+            (Some("type".into()), QVariant::string("keyboard")),
+            (Some("description".into()), QVariant::string(*description)),
+            (Some("keycode".into()), QVariant::Int(*keycode)),
+            (Some("keyString".into()), QVariant::string(key_string)),
+        ]),
+        ControlData::PageSwitch {
+            description,
+            page_switch_mode,
+            jump_to_page,
+        } => QMapVariant::from([
+            (Some("type".into()), QVariant::string("pageSwitch")),
+            (Some("description".into()), QVariant::string(*description)),
+            (
+                Some("pageSwitchMode".into()),
+                QVariant::Int(*page_switch_mode),
+            ),
+            (Some("jumpToPage".into()), QVariant::Int(*jump_to_page)),
+        ]),
+        ControlData::Encoder {
+            category,
+            description,
+            parent_description,
+            icon_path,
+            encoder_left_keycode,
+            encoder_left_keystring,
+            encoder_middle_keycode,
+            encoder_middle_keystring,
+            encoder_right_keycode,
+            encoder_right_keystring,
+        } => QMapVariant::from([
+            (Some("type".into()), QVariant::string("encoder_keyboard")),
+            (Some("category".into()), QVariant::string(*category)),
+            (Some("description".into()), QVariant::string(*description)),
+            (Some("iconPath".into()), QVariant::string(icon_path)),
+            (
+                Some("parentDescription".into()),
+                QVariant::string(*parent_description),
+            ),
+            (
+                Some("encoder_left_keycode".into()),
+                QVariant::Int(*encoder_left_keycode),
+            ),
+            (
+                Some("encoder_left_keyString".into()),
+                QVariant::string(encoder_left_keystring),
+            ),
+            (
+                Some("encoder_middle_keycode".into()),
+                QVariant::Int(*encoder_middle_keycode),
+            ),
+            (
+                Some("encoder_middle_keyString".into()),
+                QVariant::string(encoder_middle_keystring),
+            ),
+            (
+                Some("encoder_right_keycode".into()),
+                QVariant::Int(*encoder_right_keycode),
+            ),
+            (
+                Some("encoder_right_keyString".into()),
+                QVariant::string(encoder_right_keystring),
+            ),
+        ]),
+    };
+    // encode as base64 in json
+    s.serialize_str(BASE64_STANDARD.encode(qmap.encode()).as_str())
+}
+
+fn embedded_json<T: Serialize, S: Serializer>(value: &T, s: S) -> Result<S::Ok, S::Error> {
+    // spacing between fields, likely unneeded
+    let text = JsonFormat::new()
+        .comma(", ")
+        .unwrap()
+        .colon(": ")
+        .unwrap()
+        .format_to_string(value)
+        .unwrap();
+    s.serialize_str(text.as_str())
+}
+
+#[cfg(test)]
+mod test {
+    use serde_json::Value;
+    use uuid::Uuid;
+
+    use super::*;
+
+    #[test]
+    fn test_theme() {
+        let pages = [
+            Uuid::parse_str("5e6f66fc-aed0-4def-b56b-433b8bf974fe").unwrap(),
+            Uuid::parse_str("8c1f6f71-9b09-4dd2-9bb6-67578d900583").unwrap(),
+        ];
+        let letters = ["ABCDEFGHIJKLMNOPQRS", "TUVWXYZ"];
+        let make_letter = |(i, c): (usize, char)| {
+            ItemConfig::key_tile(
+                i as u32 + 1,
+                i as u32 / GRID_COLS,
+                i as u32 % GRID_COLS,
+                format!("/image/MK20/Alphabet/{}.png", c),
+                c.to_string(),
+                ControlData::keyboard(0x04 + (c as u32 - 'A' as u32), c.to_string()),
+            )
+        };
+        let make_nav = |i: u32| {
+            let path = match i {
+                0 => "/image/MK20/Alphabet/nav_back.png",
+                _ => "/image/MK20/Alphabet/nav_next.png",
+            };
+            [ItemConfig::key_tile(
+                99,
+                GRID_ROWS - 1,
+                GRID_COLS - 1,
+                path.into(),
+                "".into(),
+                ControlData::page_switch(i),
+            )]
+        };
+        let letter_items = |i: usize| letters[i].chars().enumerate().map(make_letter);
+        let theme = ThemeConfig {
+            main: MainConfig {
+                current_page: pages[0],
+                version: "V3.0".into(),
+            },
+            pages: vec![
+                PageConfig {
+                    page_name: pages[0],
+                    canvas: CanvasConfig::default(),
+                    encoder: EncoderConfig::knobs(),
+                    items: letter_items(0).chain(make_nav(1)).collect(),
+                },
+                PageConfig {
+                    page_name: pages[1],
+                    canvas: CanvasConfig::default(),
+                    encoder: EncoderConfig::knobs(),
+                    items: letter_items(1).chain(make_nav(0)).collect(),
+                },
+            ],
+        };
+        let data = include_str!("../../res/theme.json");
+        assert_eq!(
+            serde_json::to_value(&theme).unwrap(),
+            serde_json::from_str::<Value>(data).unwrap()
+        )
     }
 }

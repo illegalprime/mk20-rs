@@ -1,11 +1,22 @@
 use std::{env::args, error::Error, time::Duration};
 
+use futures::SinkExt;
 use rspotify::clients::BaseClient;
+use tokio::io::AsyncWriteExt;
 use tokio_serial::SerialPortBuilderExt;
 use tokio_stream::StreamExt;
-use tokio_util::codec::FramedRead;
+use tokio_util::codec::{Decoder, Framed, FramedRead};
 
-use crate::{config::Config, data::events::EventCodec, players::spotify};
+use crate::{
+    config::Config,
+    data::{
+        Encode as _,
+        cmd::Packet,
+        codec::{Message, MessageCodec},
+        event::KeyMethod,
+    },
+    players::spotify,
+};
 
 mod config;
 mod data;
@@ -35,7 +46,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let port = tokio_serial::new(config.serial.port, config.serial.baud).open_native_async()?;
 
     // turn into codec
-    let mut reader = FramedRead::new(port, EventCodec);
+    let mut comms = MessageCodec.framed(port);
+
+    comms.send(Packet::find_device()).await?;
+    comms.send(Packet::version_info()).await?;
 
     // auth token refresh
     let mut refresher = tokio::time::interval(Duration::from_mins(10));
@@ -43,14 +57,24 @@ async fn main() -> Result<(), Box<dyn Error>> {
     // walk through each frame
     loop {
         tokio::select! {
-            Some(msg) = reader.next() => {
+            Some(msg) = comms.next() => {
                 // drop failed parses
-                let Ok(event) = msg else {
+                let Ok(message) = msg else {
                     eprintln!("failed to parse: {:?}", msg);
                     continue;
                 };
 
+                println!("parsed: {:?}", message);
+
+                // only json for now
+                let Message::Event(event) = message else {
+                    continue;
+                };
+
                 // only trigger on presses
+                if event.method != KeyMethod::KeyStateChanged {
+                    continue;
+                }
                 if !event.parameters.pressed {
                     continue;
                 }

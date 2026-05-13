@@ -1,5 +1,5 @@
 serial:
-  port: /dev/tty.usbmodem1101
+  port: /dev/tty.usbmodem11101
   baud: 115200
 actions:
   # row 1
