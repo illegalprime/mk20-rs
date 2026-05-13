@@ -2,15 +2,19 @@
 
 use strum::FromRepr;
 
-use crate::data::{Encode, qt::QMapString};
+use crate::data::{
+    Encode,
+    qt::{QMapString, qstr},
+};
 
 #[repr(u32)]
-#[derive(Debug, Clone, Copy, FromRepr)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, FromRepr)]
 pub(crate) enum PacketType {
     Cmd = 0,
     File = 1,
     CmdAck = 2,
     FileAck = 3,
+    Raw = 4, // internal use
 }
 
 #[repr(u32)]
@@ -68,10 +72,47 @@ impl Packet {
             ..Default::default()
         }
     }
+
+    pub(crate) fn bytes(payload: Vec<u8>) -> Self {
+        Packet {
+            payload,
+            packet_type: PacketType::Raw,
+            command: Command::FindDevice,
+        }
+    }
+
+    pub(crate) fn upload(path: String, file: &Vec<u8>) -> (Self, Self) {
+        let size = file.len() as u32;
+        let crc = crc32fast::hash(&file);
+
+        (
+            Packet {
+                packet_type: PacketType::Cmd,
+                command: Command::FileStart,
+                payload: QMapString::from([(qstr(&path), qstr(size.to_string()))]).encode(),
+            },
+            Packet {
+                packet_type: PacketType::Cmd,
+                command: Command::FileEnd,
+                payload: QMapString::from([(qstr(&path), qstr(crc.to_string()))]).encode(),
+            },
+        )
+    }
+
+    pub(crate) fn reload_device(path: String) -> Self {
+        Packet {
+            command: Command::SetDeviceReload,
+            payload: path.into_bytes(),
+            ..Default::default()
+        }
+    }
 }
 
 impl Encode for Packet {
     fn encode(&self) -> Vec<u8> {
+        if self.packet_type == PacketType::Raw {
+            return self.payload.clone();
+        }
         [
             Self::PACKET_MAGIC.as_slice(),
             (self.packet_type as u32).to_le_bytes().as_slice(),

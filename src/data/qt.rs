@@ -6,7 +6,7 @@ const NULL: [u8; 4] = [0xff, 0xff, 0xff, 0xff];
 
 pub(crate) enum QVariant {
     Null,
-    Bool(bool),
+    // Bool(bool),
     Int(u32),
     String(QString),
     ByteArray(QByteArray),
@@ -18,11 +18,19 @@ pub(crate) type QMapString = BTreeMap<QString, QString>;
 pub(crate) type QMapVariant = BTreeMap<QString, QVariant>;
 pub(crate) type QMapByteArray = BTreeMap<QString, QByteArray>;
 
+pub(crate) fn qstr<S: Into<String>>(s: S) -> QString {
+    Some(s.into())
+}
+
+pub(crate) fn qbytes<B: Into<Vec<u8>>>(b: B) -> QByteArray {
+    Some(b.into())
+}
+
 impl QVariant {
     fn code(&self) -> u8 {
         match self {
             QVariant::Null => 12, // encoded as empty byte array
-            QVariant::Bool(_) => 1,
+            // QVariant::Bool(_) => 1,
             QVariant::Int(_) => 2,
             QVariant::String(_) => 10,
             QVariant::ByteArray(_) => 12,
@@ -37,6 +45,10 @@ impl QVariant {
     pub(crate) fn string<S: Into<String>>(s: S) -> QVariant {
         QVariant::String(Some(s.into()))
     }
+
+    pub(crate) fn bytes<B: Into<Vec<u8>>>(b: B) -> QVariant {
+        QVariant::ByteArray(Some(b.into()))
+    }
 }
 
 impl Encode for QVariant {
@@ -44,7 +56,7 @@ impl Encode for QVariant {
         let mut msg = self.tag().to_vec();
         match self {
             QVariant::Null => msg.extend(NULL),
-            QVariant::Bool(b) => msg.extend([*b as u8]),
+            // QVariant::Bool(b) => msg.extend([*b as u8]),
             QVariant::Int(i) => msg.extend((i & u32::MAX).to_be_bytes()),
             QVariant::ByteArray(a) => msg.extend(a.encode()),
             QVariant::String(s) => msg.extend(s.encode()),

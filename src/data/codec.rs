@@ -54,7 +54,7 @@ impl MessageCodec {
         // check if we have an entire header
         let i_header = idx + Packet::PACKET_MAGIC.len();
         let body = i_header + Packet::HEADER_LEN;
-        if body >= src.len() {
+        if body > src.len() {
             return Ok(None);
         }
 
@@ -64,8 +64,6 @@ impl MessageCodec {
         let command = u32::from_le_bytes([header[4], header[5], header[6], header[7]]);
         let size = u32::from_le_bytes([header[8], header[9], header[10], header[11]]);
         let _crc = u32::from_le_bytes([header[12], header[13], header[14], header[15]]);
-
-        eprintln!("parsed header: {:?}", header);
 
         let Some(packet_type) = PacketType::from_repr(packet_type) else {
             eprintln!("failed to parse packet type: {}", packet_type);
@@ -78,7 +76,7 @@ impl MessageCodec {
 
         // check if we have the whole packet
         let end = body + size as usize;
-        if end >= src.len() {
+        if end > src.len() {
             return Ok(None);
         }
 
@@ -88,7 +86,7 @@ impl MessageCodec {
         Ok(Some(Message::Reply(Packet {
             packet_type,
             command,
-            payload: data.to_vec(),
+            payload: data[body..].to_vec(),
         })))
     }
 }
@@ -109,8 +107,6 @@ impl Decoder for MessageCodec {
         let is_reply = src
             .windows(Packet::PACKET_MAGIC.len())
             .position(|w| w == Packet::PACKET_MAGIC);
-
-        eprintln!("parsing... {:?}", (is_json, is_reply));
 
         match (is_json, is_reply) {
             (None, None) => Ok(None),
