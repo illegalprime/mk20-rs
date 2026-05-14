@@ -1,28 +1,79 @@
+use_spotify: false
 serial:
   port: /dev/tty.usbmodem1101
   baud: 115200
-actions:
-  # row 1
-  - - ""
-    - ""
-    - ""
-    - ""
-    - ""
-  # row 2
-  - - ""
-    - ""
-    - ""
-    - ""
-    - ""
-  # row 3
-  - - ""
-    - spotify:playlist:0fnLIXxNme79SnghArQwTV # old jazz
-    - spotify:track:2oj29HpcNFfKgXAayTBXyT    # night forest
-    - spotify:track:777zXDJpBufzttU4AJ2dGO    # love song
-    - spotify:playlist:2Rfryu0wX02xHoqoxHI2M2 # muzak
-  # row 4
-  - - play/pause
-    - spotify:playlist:1LaLCi2j4iyMXXIX21oGzz # ambient
-    - spotify:playlist:1GVUCl32Y08aM85hcN8nPA # chills
-    - spotify:playlist:4qm0sMNQEALxg45y7WBDP6 # horror
-    - spotify:playlist:09Cfry6WwGPIMAGgn5G3Ar # action
+
+page_one:
+  background: res/cat.png
+
+  left_encoder:
+    label: test
+    cw: 169
+    ccw: 170
+    press: 168
+
+  right_encoder:
+    label: test
+    cw: 169
+    ccw: 170
+    press: 168
+
+  tiles:
+    # col 1
+    - - label: A
+        exec: { code: 4 }
+      - label: A
+        exec: { code: 4 }
+      - label: A
+        exec: { code: 4 }
+      - label: A
+        exec: { code: 4 }
+    # col 2
+    - - label: B
+        exec: { code: 5 }
+      - label: B
+        exec: { code: 5 }
+      - label: B
+        exec: { code: 5 }
+      - label: B
+        exec: { code: 5 }
+    # col 3
+    - - label: C
+        exec: { code: 6 }
+      - label: C
+        exec: { code: 6 }
+      - label: C
+        exec: { code: 6 }
+      - label: C
+        exec: { code: 6 }
+    # col 4
+    - - label: D
+        exec: { code: 7 }
+      - label: D
+        exec: { code: 7 }
+      - label: D
+        exec: { code: 7 }
+      - label: D
+        exec: { code: 7 }
+    # col 5
+    - - label: E
+        exec: { code: 8 }
+      - label: E
+        exec: { code: 8 }
+      - label: E
+        exec: { code: 8 }
+      - label: E
+        exec: { code: 8 }
+
+
+# - - ""
+#   - spotify:playlist:0fnLIXxNme79SnghArQwTV # old jazz
+#   - spotify:track:2oj29HpcNFfKgXAayTBXyT    # night forest
+#   - spotify:track:777zXDJpBufzttU4AJ2dGO    # love song
+#   - spotify:playlist:2Rfryu0wX02xHoqoxHI2M2 # muzak
+# # row 4
+# - - play/pause
+#   - spotify:playlist:1LaLCi2j4iyMXXIX21oGzz # ambient
+#   - spotify:playlist:1GVUCl32Y08aM85hcN8nPA # chills
+#   - spotify:playlist:4qm0sMNQEALxg45y7WBDP6 # horror
+#   - spotify:playlist:09Cfry6WwGPIMAGgn5G3Ar # action

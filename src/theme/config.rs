@@ -1,15 +1,14 @@
 use base64::prelude::{BASE64_STANDARD, Engine};
 use serde::{Serialize, Serializer};
 use serde_json_fmt::JsonFormat;
-use uuid::Uuid;
 
 use crate::data::{
     Encode as _,
     qt::{QMapVariant, QVariant},
 };
 
-const GRID_COLS: u32 = 5;
-const GRID_ROWS: u32 = 4;
+pub(crate) const GRID_COLS: u32 = 5;
+pub(crate) const GRID_ROWS: u32 = 4;
 
 #[derive(Serialize)]
 pub(crate) struct ThemeConfig {
@@ -423,93 +422,94 @@ fn embedded_json<T: Serialize, S: Serializer>(value: &T, s: S) -> Result<S::Ok, 
     s.serialize_str(text.as_str())
 }
 
-pub(crate) fn sample_theme(background: Option<String>) -> ThemeConfig {
-    let pages = [
-        Uuid::parse_str("5e6f66fc-aed0-4def-b56b-433b8bf974fe").unwrap(),
-        Uuid::parse_str("8c1f6f71-9b09-4dd2-9bb6-67578d900583").unwrap(),
-    ];
-    let letters = ["ABCDEFGHIJKLMNOPQRS", "TUVWXYZ"];
-    let make_letter = |(i, c): (usize, char)| {
-        ItemConfig::key_tile(
-            i as u32 + 1,
-            i as u32 / GRID_COLS,
-            i as u32 % GRID_COLS,
-            format!("/image/MK20/Alphabet/{}.png", c),
-            c.to_string(),
-            ControlData::keyboard(0x04 + (c as u32 - 'A' as u32), c.to_string()),
-        )
-    };
-    let make_nav = |i: u32| {
-        let path = match i {
-            0 => "/image/MK20/Alphabet/nav_back.png",
-            _ => "/image/MK20/Alphabet/nav_next.png",
-        };
-        [ItemConfig::key_tile(
-            99,
-            GRID_ROWS - 1,
-            GRID_COLS - 1,
-            path.into(),
-            "".into(),
-            ControlData::page_switch(i),
-        )]
-    };
-    let encoder_l = ItemConfig::encoder_left(
-        101,
-        "/image/MK20/Alphabet/encoder_volume.png".to_string(),
-        ControlData::encoder(
-            (170, "Vol -".to_string()),
-            (168, "Mute".to_string()),
-            (169, "Vol +".to_string()),
-        ),
-    );
-    let encoder_r = ItemConfig::encoder_right(
-        102,
-        "/image/MK20/Alphabet/encoder_volume.png".to_string(),
-        ControlData::encoder(
-            (170, "Vol -".to_string()),
-            (168, "Mute".to_string()),
-            (169, "Vol +".to_string()),
-        ),
-    );
-    let encoders = || [encoder_l.clone(), encoder_r.clone()];
-    let bg = || background.clone().map(ItemConfig::background);
-    let letter_items = |i: usize| letters[i].chars().enumerate().map(make_letter);
-    let theme = ThemeConfig {
-        main: MainConfig {
-            current_page: pages[0],
-            version: "V3.0".into(),
-        },
-        pages: vec![
-            PageConfig {
-                page_name: pages[0],
-                canvas: CanvasConfig::default(),
-                encoder: EncoderConfig::knobs(),
-                items: letter_items(0)
-                    .chain(make_nav(1))
-                    .chain(bg())
-                    .chain(encoders())
-                    .collect(),
-            },
-            PageConfig {
-                page_name: pages[1],
-                canvas: CanvasConfig::default(),
-                encoder: EncoderConfig::knobs(),
-                items: letter_items(1)
-                    .chain(make_nav(0))
-                    .chain(bg())
-                    .chain(encoders())
-                    .collect(),
-            },
-        ],
-    };
-    theme
-}
-
 #[cfg(test)]
 mod test {
     use serde_json::Value;
+    use uuid::Uuid;
 
     use super::*;
+
+    fn sample_theme(background: Option<String>) -> ThemeConfig {
+        let pages = [
+            Uuid::parse_str("5e6f66fc-aed0-4def-b56b-433b8bf974fe").unwrap(),
+            Uuid::parse_str("8c1f6f71-9b09-4dd2-9bb6-67578d900583").unwrap(),
+        ];
+        let letters = ["ABCDEFGHIJKLMNOPQRS", "TUVWXYZ"];
+        let make_letter = |(i, c): (usize, char)| {
+            ItemConfig::key_tile(
+                i as u32 + 1,
+                i as u32 / GRID_COLS,
+                i as u32 % GRID_COLS,
+                format!("/image/MK20/Alphabet/{}.png", c),
+                c.to_string(),
+                ControlData::keyboard(0x04 + (c as u32 - 'A' as u32), c.to_string()),
+            )
+        };
+        let make_nav = |i: u32| {
+            let path = match i {
+                0 => "/image/MK20/Alphabet/nav_back.png",
+                _ => "/image/MK20/Alphabet/nav_next.png",
+            };
+            [ItemConfig::key_tile(
+                99,
+                GRID_ROWS - 1,
+                GRID_COLS - 1,
+                path.into(),
+                "".into(),
+                ControlData::page_switch(i),
+            )]
+        };
+        let encoder_l = ItemConfig::encoder_left(
+            101,
+            "/image/MK20/Alphabet/encoder_volume.png".to_string(),
+            ControlData::encoder(
+                (170, "Vol -".to_string()),
+                (168, "Mute".to_string()),
+                (169, "Vol +".to_string()),
+            ),
+        );
+        let encoder_r = ItemConfig::encoder_right(
+            102,
+            "/image/MK20/Alphabet/encoder_volume.png".to_string(),
+            ControlData::encoder(
+                (170, "Vol -".to_string()),
+                (168, "Mute".to_string()),
+                (169, "Vol +".to_string()),
+            ),
+        );
+        let encoders = || [encoder_l.clone(), encoder_r.clone()];
+        let bg = || background.clone().map(ItemConfig::background);
+        let letter_items = |i: usize| letters[i].chars().enumerate().map(make_letter);
+        let theme = ThemeConfig {
+            main: MainConfig {
+                current_page: pages[0],
+                version: "V3.0".into(),
+            },
+            pages: vec![
+                PageConfig {
+                    page_name: pages[0],
+                    canvas: CanvasConfig::default(),
+                    encoder: EncoderConfig::knobs(),
+                    items: letter_items(0)
+                        .chain(make_nav(1))
+                        .chain(bg())
+                        .chain(encoders())
+                        .collect(),
+                },
+                PageConfig {
+                    page_name: pages[1],
+                    canvas: CanvasConfig::default(),
+                    encoder: EncoderConfig::knobs(),
+                    items: letter_items(1)
+                        .chain(make_nav(0))
+                        .chain(bg())
+                        .chain(encoders())
+                        .collect(),
+                },
+            ],
+        };
+        theme
+    }
 
     #[test]
     fn test_theme() {

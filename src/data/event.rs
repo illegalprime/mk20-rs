@@ -20,7 +20,7 @@ pub(crate) enum KeyMethod {
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct KeyParameters {
-    pub(crate) col: usize,
-    pub(crate) row: usize,
+    pub(crate) col: u32,
+    pub(crate) row: u32,
     pub(crate) pressed: bool,
 }

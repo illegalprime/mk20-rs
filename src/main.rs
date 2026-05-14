@@ -2,12 +2,13 @@ use std::{env::args, error::Error, time::Duration};
 
 use encoding_rs::UTF_16BE;
 use futures::SinkExt;
+use rspotify::clients::BaseClient as _;
 use tokio_serial::SerialPortBuilderExt;
 use tokio_stream::StreamExt;
 use tokio_util::codec::Decoder;
 
 use crate::{
-    config::Config,
+    config::{ActionConfig, Config, TileConfig, TileExec},
     data::{
         Encode as _,
         cmd::Packet,
@@ -15,7 +16,7 @@ use crate::{
         event::KeyMethod,
     },
     players::spotify,
-    theme::pack,
+    theme::config::{GRID_COLS, GRID_ROWS},
 };
 
 mod config;
@@ -25,14 +26,6 @@ mod theme;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
-    // // authenticate with spotify
-    // let mut player = spotify::setup().await?;
-
-    // // get active device
-    // let device = spotify::active_device(&mut player).await?;
-    // let device = device.as_ref().map(|s| s.as_str());
-    // println!("active spotify device: {:?}", device);
-
     // get config path
     let config = args().skip(1).next().expect("need config path");
 
@@ -42,8 +35,24 @@ async fn main() -> Result<(), Box<dyn Error>> {
     // parse config
     let config: Config = serde_yaml::from_str(&config)?;
 
+    let mut spotify_player = None;
+    let mut spotify_device = None;
+    if config.use_spotify.unwrap_or(true) {
+        // authenticate with spotify
+        let mut player = spotify::setup().await?;
+
+        // get active device
+        spotify_device = spotify::active_device(&mut player).await?;
+        spotify_player = Some(player);
+        println!("active spotify device: {:?}", spotify_device);
+    }
+
     // open port
-    let port = tokio_serial::new(config.serial.port, config.serial.baud).open_native_async()?;
+    let serial_cfg = config.serial.clone();
+    let port = tokio_serial::new(serial_cfg.port, serial_cfg.baud).open_native_async()?;
+
+    // build theme
+    let theme_bytes = config.clone().pack()?.encode();
 
     // turn into codec
     let mut comms = MessageCodec.framed(port);
@@ -60,7 +69,6 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
     let path = "/data/theme/MK20/Alphabet/Alphabet.Theme".to_string();
 
-    let theme_bytes = pack::sample_pack().encode();
     println!("theme size: {} bytes", theme_bytes.len());
     let (start, end) = Packet::upload(path.clone(), &theme_bytes);
 
@@ -108,24 +116,40 @@ async fn main() -> Result<(), Box<dyn Error>> {
                     continue;
                 }
 
+                // within bounds
+                if event.parameters.row >= GRID_ROWS || event.parameters.col >= GRID_COLS {
+                    continue;
+                }
+
                 // grab action from config
-                let action = &config.actions[event.parameters.row][event.parameters.col];
-                println!("exec: {}", action);
+                let tile = &config.page_one.tiles[event.parameters.row as usize][event.parameters.col as usize];
+                println!("exec: {:?}", tile);
+
+                // only spotify events now
+                let Some(TileConfig { exec: TileExec::Action(ActionConfig::Spotify(action)), .. }) = tile else {
+                    continue;
+                };
+                let Some(ref mut player) = spotify_player else {
+                    continue;
+                };
+                let device = spotify_device.as_ref().map(|s| s.as_str());
 
                 // handle spotify events
                 if action.starts_with("spotify:") {
-                    // spotify::play(&mut player, device, &action).await?;
+                    spotify::play(player, device, &action).await?;
                 }
 
                 // handler play/pause
                 if action == "play/pause" {
-                    // spotify::toggle_pause(&mut player, device).await?;
+                    spotify::toggle_pause(player, device).await?;
                 }
             }
             _ = refresher.tick() => {
                 // refresh spotify token
-                println!("refreshing spotify token...");
-                // player.refresh_token().await?;
+                if let Some(ref mut player) = spotify_player {
+                    println!("refreshing spotify token...");
+                    player.refresh_token().await?;
+                }
             }
         }
     }
