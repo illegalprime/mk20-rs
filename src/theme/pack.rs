@@ -1,9 +1,11 @@
+use ril::{Font, Image, Rgba, TextLayout};
+
 use crate::{
     data::{
         Encode,
         qt::{QMapByteArray, QMapVariant, QVariant, qbytes, qstr},
     },
-    theme::config::{ThemeConfig, sample_theme},
+    theme::config::{ItemConfig, ThemeConfig, sample_theme},
 };
 
 pub(crate) struct ThemePack {
@@ -57,22 +59,61 @@ impl Encode for ThemePack {
 }
 
 pub(crate) fn sample_pack() -> ThemePack {
-    // TODO render images
-
-    let image = include_bytes!("../../res/test.png");
+    let make_image = |c: &str, w: u32, h: u32| {
+        // background
+        let mut image = Image::new(w, h, Rgba::transparent());
+        // font
+        let font =
+            Font::open("/Library/Fonts/Arial Unicode.ttf", 72.0).expect("could not find font");
+        // text
+        let text = TextLayout::new()
+            .centered()
+            .with_position(w / 2, h / 2)
+            .with_basic_text(&font, c, Rgba::white());
+        // draw
+        image.draw(&text);
+        // get bytes
+        let mut buf = Vec::new();
+        image
+            .encode(ril::ImageFormat::Png, &mut buf)
+            .expect("could not encode");
+        buf
+    };
+    let make_tile = |c: &str| make_image(c, ItemConfig::KEY_PX, ItemConfig::KEY_PX);
+    let make_encoder = |c: &str| {
+        make_image(
+            c,
+            ItemConfig::ENCODER_BANNER_W,
+            ItemConfig::ENCODER_BANNER_H,
+        )
+    };
 
     let mut resources = QMapByteArray::from([
-        (qstr("/image/MK20/Alphabet/nav_back.png"), qbytes(image)),
-        (qstr("/image/MK20/Alphabet/nav_next.png"), qbytes(image)),
+        (
+            qstr("/image/MK20/Alphabet/nav_back.png"),
+            qbytes(make_tile("←")),
+        ),
+        (
+            qstr("/image/MK20/Alphabet/nav_next.png"),
+            qbytes(make_tile("→")),
+        ),
+        (
+            qstr("/image/MK20/Alphabet/encoder_volume.png"),
+            qbytes(make_encoder("- vol +")),
+        ),
     ]);
 
-    for c in 'A'..'Z' {
+    for c in 'A'..='Z' {
         let key = format!("/image/MK20/Alphabet/{}.png", c);
-        resources.insert(qstr(key), qbytes(image));
+        resources.insert(qstr(key), qbytes(make_tile(&c.to_string())));
     }
 
+    let bg = include_bytes!("../../res/cat.png");
+    let bg_path = "/image/MK20/Alphabet/background.png".to_string();
+    resources.insert(qstr(bg_path.clone()), qbytes(bg));
+
     ThemePack {
-        config: sample_theme(),
+        config: sample_theme(Some(bg_path)),
         resources,
     }
 }

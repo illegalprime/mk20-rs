@@ -85,10 +85,11 @@ impl EncoderConfig {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ItemConfig {
     pub(crate) id: String,
+    pub(crate) item_name: Option<String>,
     pub(crate) row: String,
     pub(crate) col: String,
     pub(crate) x: String,
@@ -117,6 +118,7 @@ impl Default for ItemConfig {
     fn default() -> Self {
         Self {
             id: "0".into(),
+            item_name: None,
             row: "0".into(),
             col: "0".into(),
             x: "0".into(),
@@ -141,10 +143,15 @@ impl Default for ItemConfig {
 }
 
 impl ItemConfig {
-    const KEY_PX: u32 = 128;
-    const TITLE_BAR_PX: u32 = 144;
-    const CANVAS_W: u32 = 640;
-    const CANVAS_H: u32 = 656;
+    pub(crate) const KEY_PX: u32 = 128;
+    pub(crate) const TITLE_BAR_PX: u32 = 144;
+    pub(crate) const CANVAS_W: u32 = 640;
+    pub(crate) const CANVAS_H: u32 = 656;
+    pub(crate) const ENCODER_BANNER_W: u32 = 214;
+    pub(crate) const ENCODER_BANNER_H: u32 = 142;
+    pub(crate) const ENCODER_BANNER_Y: u32 = 0;
+    pub(crate) const ENCODER_LEFT_BANNER_X: u32 = 106;
+    pub(crate) const ENCODER_RIGHT_BANNER_X: u32 = 320;
 
     pub(crate) fn key_tile(
         id: u32,
@@ -166,9 +173,45 @@ impl ItemConfig {
             ..Default::default()
         }
     }
+
+    pub(crate) fn background(path: String) -> Self {
+        Self {
+            id: "1000".into(),
+            item_name: Some("background".into()),
+            z: "0".into(),
+            scaled_width_to: Self::CANVAS_W.to_string(),
+            scaled_height_to: Self::CANVAS_H.to_string(),
+            max_width: Self::CANVAS_W.to_string(),
+            max_height: Self::CANVAS_H.to_string(),
+            path,
+            ..Default::default()
+        }
+    }
+
+    pub(crate) fn encoder_left(id: u32, path: String, control_data: ControlData) -> Self {
+        Self {
+            id: id.to_string(),
+            item_name: Some(format!("control{}", id)),
+            x: Self::ENCODER_LEFT_BANNER_X.to_string(),
+            y: Self::ENCODER_BANNER_Y.to_string(),
+            z: "11".to_string(),
+            scaled_width_to: Self::ENCODER_BANNER_W.to_string(),
+            scaled_height_to: Self::ENCODER_BANNER_H.to_string(),
+            path,
+            control_data,
+            ..Default::default()
+        }
+    }
+
+    pub(crate) fn encoder_right(id: u32, path: String, control_data: ControlData) -> Self {
+        Self {
+            x: Self::ENCODER_RIGHT_BANNER_X.to_string(),
+            ..Self::encoder_left(id, path, control_data)
+        }
+    }
 }
 
-#[derive(Serialize)]
+#[derive(Serialize, Clone)]
 #[serde(rename_all = "PascalCase")]
 pub(crate) struct TitleConfig {
     font_family: String,
@@ -196,6 +239,7 @@ impl Default for TitleConfig {
     }
 }
 
+#[derive(Debug, Clone)]
 pub(crate) enum ControlData {
     Empty,
     Keyboard {
@@ -228,12 +272,11 @@ pub(crate) enum ControlData {
 
 impl Default for ControlData {
     fn default() -> Self {
-        Self::Empty
+        Self::empty()
     }
 }
 
 impl ControlData {
-    #[allow(unused)]
     pub(crate) fn empty() -> Self {
         Self::Empty
     }
@@ -254,7 +297,6 @@ impl ControlData {
         }
     }
 
-    #[allow(unused)]
     pub(crate) fn prev_page() -> Self {
         Self::PageSwitch {
             description: "Page switch",
@@ -263,7 +305,6 @@ impl ControlData {
         }
     }
 
-    #[allow(unused)]
     pub(crate) fn next_page() -> Self {
         Self::PageSwitch {
             description: "Page switch",
@@ -272,9 +313,7 @@ impl ControlData {
         }
     }
 
-    #[allow(unused)]
     pub(crate) fn encoder(
-        icon: String,
         left: (u32, String),
         middle: (u32, String),
         right: (u32, String),
@@ -283,7 +322,8 @@ impl ControlData {
             category: "encoder",
             description: "Keyboard",
             parent_description: "Encoder",
-            icon_path: icon,
+            // TODO: investigate
+            icon_path: "/static/icon/white/keyboard.png".to_string(),
             encoder_left_keycode: left.0,
             encoder_left_keystring: left.1,
             encoder_middle_keycode: middle.0,
@@ -383,7 +423,7 @@ fn embedded_json<T: Serialize, S: Serializer>(value: &T, s: S) -> Result<S::Ok, 
     s.serialize_str(text.as_str())
 }
 
-pub(crate) fn sample_theme() -> ThemeConfig {
+pub(crate) fn sample_theme(background: Option<String>) -> ThemeConfig {
     let pages = [
         Uuid::parse_str("5e6f66fc-aed0-4def-b56b-433b8bf974fe").unwrap(),
         Uuid::parse_str("8c1f6f71-9b09-4dd2-9bb6-67578d900583").unwrap(),
@@ -413,6 +453,26 @@ pub(crate) fn sample_theme() -> ThemeConfig {
             ControlData::page_switch(i),
         )]
     };
+    let encoder_l = ItemConfig::encoder_left(
+        101,
+        "/image/MK20/Alphabet/encoder_volume.png".to_string(),
+        ControlData::encoder(
+            (170, "Vol -".to_string()),
+            (168, "Mute".to_string()),
+            (169, "Vol +".to_string()),
+        ),
+    );
+    let encoder_r = ItemConfig::encoder_right(
+        102,
+        "/image/MK20/Alphabet/encoder_volume.png".to_string(),
+        ControlData::encoder(
+            (170, "Vol -".to_string()),
+            (168, "Mute".to_string()),
+            (169, "Vol +".to_string()),
+        ),
+    );
+    let encoders = || [encoder_l.clone(), encoder_r.clone()];
+    let bg = || background.clone().map(ItemConfig::background);
     let letter_items = |i: usize| letters[i].chars().enumerate().map(make_letter);
     let theme = ThemeConfig {
         main: MainConfig {
@@ -424,13 +484,21 @@ pub(crate) fn sample_theme() -> ThemeConfig {
                 page_name: pages[0],
                 canvas: CanvasConfig::default(),
                 encoder: EncoderConfig::knobs(),
-                items: letter_items(0).chain(make_nav(1)).collect(),
+                items: letter_items(0)
+                    .chain(make_nav(1))
+                    .chain(bg())
+                    .chain(encoders())
+                    .collect(),
             },
             PageConfig {
                 page_name: pages[1],
                 canvas: CanvasConfig::default(),
                 encoder: EncoderConfig::knobs(),
-                items: letter_items(1).chain(make_nav(0)).collect(),
+                items: letter_items(1)
+                    .chain(make_nav(0))
+                    .chain(bg())
+                    .chain(encoders())
+                    .collect(),
             },
         ],
     };
@@ -445,7 +513,7 @@ mod test {
 
     #[test]
     fn test_theme() {
-        let theme = sample_theme();
+        let theme = sample_theme(None);
         let data = include_str!("../../res/theme.json");
         assert_eq!(
             serde_json::to_value(&theme).unwrap(),
