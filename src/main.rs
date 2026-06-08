@@ -8,7 +8,7 @@ use tokio_stream::StreamExt;
 use tokio_util::codec::Decoder;
 
 use crate::{
-    config::{ActionConfig, Config, TileConfig, TileExec},
+    config::{Config, TileConfig, TileExec},
     data::{
         Encode as _,
         cmd::Packet,
@@ -126,7 +126,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
                 println!("exec: {:?}", tile);
 
                 // only spotify events now
-                let Some(TileConfig { exec: TileExec::Action(ActionConfig::Spotify(action)), .. }) = tile else {
+                let Some(TileConfig { exec: TileExec::Spotify(action), .. }) = tile else {
                     continue;
                 };
                 let Some(ref mut player) = spotify_player else {

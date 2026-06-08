@@ -19,52 +19,50 @@ page_one:
     press: 168
 
   tiles:
-    # col 1
+    # row 1
     - - label: A
-        exec: { code: 4 }
+        exec: !key 4
       - label: A
-        exec: { code: 4 }
+        exec: !key 4
       - label: A
-        exec: { code: 4 }
+        exec: !key 4
       - label: A
-        exec: { code: 4 }
-    # col 2
+        exec: !key 4
+      - label: A
+        exec: !key 4
+    # row 2
     - - label: B
-        exec: { code: 5 }
+        exec: !key 5
       - label: B
-        exec: { code: 5 }
+        exec: !key 5
       - label: B
-        exec: { code: 5 }
+        exec: !key 5
       - label: B
-        exec: { code: 5 }
-    # col 3
+        exec: !key 5
+      - label: B
+        exec: !key 5
+    # row 3
     - - label: C
-        exec: { code: 6 }
+        exec: !key 6
       - label: C
-        exec: { code: 6 }
+        exec: !key 6
       - label: C
-        exec: { code: 6 }
+        exec: !key 6
       - label: C
-        exec: { code: 6 }
-    # col 4
+        exec: !key 6
+      - label: C
+        exec: !key 6
+    # row 4
     - - label: D
-        exec: { code: 7 }
+        exec: !key 7
       - label: D
-        exec: { code: 7 }
+        exec: !key 7
       - label: D
-        exec: { code: 7 }
+        exec: !key 7
       - label: D
-        exec: { code: 7 }
-    # col 5
-    - - label: E
-        exec: { code: 8 }
-      - label: E
-        exec: { code: 8 }
-      - label: E
-        exec: { code: 8 }
-      - label: E
-        exec: { code: 8 }
-
+        exec: !key 7
+      - label: D
+        exec: !key 7
 
 # - - ""
 #   - spotify:playlist:0fnLIXxNme79SnghArQwTV # old jazz

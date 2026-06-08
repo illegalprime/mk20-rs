@@ -34,7 +34,7 @@ pub(crate) struct PageConfig {
     pub(crate) left_encoder: EncoderConfig,
     pub(crate) right_encoder: EncoderConfig,
     // tiles
-    pub(crate) tiles: [[Option<TileConfig>; 4]; 5],
+    pub(crate) tiles: [[Option<TileConfig>; 5]; 4],
 }
 
 #[derive(Deserialize, Clone)]
@@ -58,28 +58,13 @@ pub(crate) struct TileConfig {
 }
 
 #[derive(Debug, Deserialize, Clone)]
-#[serde(untagged)]
+#[serde(rename_all = "snake_case")]
 pub(crate) enum TileExec {
-    Page(PageControl),
-    Key(KeyConfig),
-    Action(ActionConfig),
-}
-
-#[derive(Debug, Deserialize, Clone)]
-pub(crate) enum ActionConfig {
-    Spotify(String),
-}
-
-#[derive(Debug, Deserialize, Clone)]
-pub(crate) struct KeyConfig {
-    pub(crate) code: u32,
-}
-
-#[derive(Debug, Deserialize, Clone)]
-pub(crate) enum PageControl {
     PrevPage,
     NextPage,
     GotoPage(u32),
+    Key(u32),
+    Spotify(String),
 }
 
 impl Config {
@@ -167,18 +152,18 @@ impl Config {
     fn make_tile(res: &mut QMapByteArray, idx: u32, cfg: TileConfig) -> theme::ItemConfig {
         let tile_path = format!("/image/MK20/mk20rs/tile-{}.png", idx);
         let control_data = match cfg.exec {
-            TileExec::Page(PageControl::NextPage) => theme::ControlData::next_page(),
-            TileExec::Page(PageControl::PrevPage) => theme::ControlData::prev_page(),
-            TileExec::Page(PageControl::GotoPage(i)) => theme::ControlData::page_switch(i),
-            TileExec::Key(key) => theme::ControlData::keyboard(key.code, cfg.label.clone()),
-            TileExec::Action(_) => theme::ControlData::empty(),
+            TileExec::NextPage => theme::ControlData::next_page(),
+            TileExec::PrevPage => theme::ControlData::prev_page(),
+            TileExec::GotoPage(i) => theme::ControlData::page_switch(i),
+            TileExec::Key(code) => theme::ControlData::keyboard(code, cfg.label.clone()),
+            TileExec::Spotify(_) => theme::ControlData::empty(),
         };
         let image = Self::make_tile_label(&cfg.label);
         res.insert(qstr(tile_path.clone()), qbytes(image));
         theme::ItemConfig::key_tile(
-            idx,
-            idx % theme::GRID_COLS,
+            idx + 1,
             idx / theme::GRID_COLS,
+            idx % theme::GRID_COLS,
             tile_path,
             cfg.label,
             control_data,
